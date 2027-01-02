@@ -1369,6 +1369,42 @@ describe('NewTemplateDialogComponent', () => {
       expect(template.hda_disk_image).toBe('test-image.img');
     });
 
+    it('requires the kernel and initrd and uses their controller references in the QEMU template', () => {
+      const appliance = normalizeAppliance(createV8QemuAppliance());
+      const version = appliance.versions[0];
+      version.images = { hda_disk_image: 'state.qcow2', kernel_image: 'vmlinux.elf', initrd: 'rootfs.cpio.gz' };
+      appliance.images = [
+        { filename: 'state.qcow2', md5sum: 'disk' },
+        { filename: 'vmlinux.elf', md5sum: 'kernel' },
+        { filename: 'rootfs.cpio.gz', md5sum: 'initrd' },
+      ] as Image[];
+      const [disk, kernel, initrd] = appliance.images.map((image) => ({
+        ...image,
+        checksum: image.md5sum,
+        reference: `boot/${image.filename}`,
+      }));
+      component.applianceToInstall.set(appliance);
+      component.selectVersion(version);
+
+      expect(component.getVersionImageCount(version)).toBe(3);
+      component.qemuImages.set([disk, kernel]);
+      expect(component.filesReady()).toBe(false);
+      component.qemuImages.set([disk, initrd]);
+      expect(component.filesReady()).toBe(false);
+      component.qemuImages.set([disk, kernel, initrd]);
+      expect(component.filesReady()).toBe(true);
+
+      component.createTemplate();
+      expect(mockQemuService.addTemplate).toHaveBeenCalledWith(
+        mockController,
+        expect.objectContaining({
+          hda_disk_image: 'boot/state.qcow2',
+          kernel_image: 'boot/vmlinux.elf',
+          initrd: 'boot/rootfs.cpio.gz',
+        })
+      );
+    });
+
     it('should emit newTemplateCreated, toast and close on success', () => {
       component.qemuImages.set([{ filename: 'test-image.img', checksum: 'abc123' } as Image]);
       component.applianceToInstall.set(createMockAppliance());

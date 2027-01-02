@@ -87,6 +87,8 @@ export interface Images {
   hdd_disk_image?: string;
   cdrom_image?: string;
   cdrom2_image?: string;
+  kernel_image?: string;
+  initrd?: string;
 }
 
 export interface Version {

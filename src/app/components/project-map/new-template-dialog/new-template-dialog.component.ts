@@ -92,6 +92,8 @@ const IMAGE_SLOTS: (keyof Images)[] = [
   'hdd_disk_image',
   'cdrom_image',
   'cdrom2_image',
+  'kernel_image',
+  'initrd',
 ];
 
 import { MarkdownViewerComponent } from '../../../common/markdown-viewer/markdown-viewer.component';
@@ -1415,13 +1417,9 @@ export class NewTemplateDialogComponent implements OnInit, OnDestroy {
     qemuTemplate.tags = appliance.tags || [];
     qemuTemplate.compute_id = 'local';
     qemuTemplate.template_id = uuid();
-    qemuTemplate.bios_image = this.findControllerImageName(version.images.bios_image);
-    qemuTemplate.hda_disk_image = this.findControllerImageName(version.images.hda_disk_image);
-    qemuTemplate.hdb_disk_image = this.findControllerImageName(version.images.hdb_disk_image);
-    qemuTemplate.hdc_disk_image = this.findControllerImageName(version.images.hdc_disk_image);
-    qemuTemplate.hdd_disk_image = this.findControllerImageName(version.images.hdd_disk_image);
-    qemuTemplate.cdrom_image = this.findControllerImageName(version.images.cdrom_image);
-    qemuTemplate.cdrom2_image = this.findControllerImageName(version.images.cdrom2_image);
+    for (const { key, filename } of this.getVersionImages(version)) {
+      qemuTemplate[key] = this.findControllerImageName(filename);
+    }
     qemuTemplate.cdrom_interface = qemuProps.cdrom_interface || 'ide';
     qemuTemplate.cdrom2_interface = qemuProps.cdrom2_interface || 'ide';
     qemuTemplate.template_type = 'qemu';
